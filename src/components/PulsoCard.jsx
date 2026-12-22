@@ -111,7 +111,10 @@ export default function PulsoCard({ pulso, hidden = false }) {
   }
 
   return (
-    <article className="rounded-[24px] border border-[#f0e2d3] bg-white p-4 shadow-sm">
+    <article
+      id={pulso.id ? `pulso-${pulso.id}` : undefined}
+      className="rounded-[24px] border border-[#f0e2d3] bg-white p-4 shadow-sm"
+    >
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="flex min-w-0 items-baseline gap-1.5 text-sm">

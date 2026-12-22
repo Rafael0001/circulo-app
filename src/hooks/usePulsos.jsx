@@ -30,6 +30,7 @@ import {
   readStoredPulsoHides,
   writeStoredPulsoHides,
 } from '../lib/pulsoHides'
+import { notifyPulsoPublished } from '../lib/webPush'
 
 const STORAGE_KEY = 'circulo_pulsos'
 const CIRCLES_STORAGE_KEY = 'circulo_circles'
@@ -460,6 +461,7 @@ export function PulsosProvider({ children }) {
           authorName,
         )
         setPulsos((current) => [nextPulso, ...current.filter((item) => item.id !== nextPulso.id)])
+        notifyPulsoPublished(nextPulso.id).catch(() => {})
         return { data: nextPulso, error: null }
       }
 

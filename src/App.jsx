@@ -17,6 +17,7 @@ import ConfigurarNotificacoes from './pages/ConfigurarNotificacoes'
 import Perfil from './pages/Perfil'
 import OfflineBanner from './components/OfflineBanner'
 import PwaInstallBanner from './components/PwaInstallBanner'
+import PushSubscriptionSync from './components/PushSubscriptionSync'
 import { NotificationPrefsProvider } from './hooks/useNotificationPreferences'
 
 function LoadingScreen() {
@@ -164,6 +165,7 @@ export default function App() {
           <PulsosProvider>
             <BrowserRouter>
               <OfflineBanner />
+              <PushSubscriptionSync />
               <AppRoutes />
               <PwaInstallBanner />
             </BrowserRouter>

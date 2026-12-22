@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import NavBar from '../components/NavBar'
+import { useAuth } from '../hooks/useAuth'
 import { useFriends } from '../hooks/useFriends'
 import { useNotificationPreferences } from '../hooks/useNotificationPreferences'
 import {
@@ -8,19 +9,47 @@ import {
   selectAllCircles,
   toggleCirclePreference,
 } from '../lib/notificationPreferences'
+import {
+  disablePushNotifications,
+  enablePushNotifications,
+  getExistingPushSubscription,
+  pushAvailability,
+  pushPermissionState,
+} from '../lib/webPush'
 
 export default function ConfigurarNotificacoes() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const { circles } = useFriends()
   const { prefs, loading, savePrefs } = useNotificationPreferences()
   const [draft, setDraft] = useState(prefs)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [pushBusy, setPushBusy] = useState(false)
+  const [pushEnabled, setPushEnabled] = useState(false)
+  const [pushHint, setPushHint] = useState('')
+  const availability = pushAvailability()
 
   useEffect(() => {
     setDraft(prefs)
   }, [prefs])
+
+  useEffect(() => {
+    let cancelled = false
+    getExistingPushSubscription()
+      .then((subscription) => {
+        if (!cancelled) {
+          setPushEnabled(Boolean(subscription) && pushPermissionState() === 'granted')
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPushEnabled(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const handleSave = async () => {
     setSaving(true)
@@ -61,6 +90,50 @@ export default function ConfigurarNotificacoes() {
         </p>
       ) : (
         <>
+          <section className="mb-4 rounded-[30px] border border-[#f0e6d8] bg-white/85 p-5 shadow-[0_14px_36px_rgba(166,139,107,0.08)]">
+            <h2 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#90795e]">
+              notificações no dispositivo
+            </h2>
+            <p className="mt-2 text-sm text-[#8d7c6b]">
+              Ative para receber alertas de novos Pulsos mesmo com o Círculo fechado. A permissão só é pedida quando você tocar no botão.
+            </p>
+            {!availability.supported ? (
+              <p className="mt-3 text-sm text-[#8d7c6b]">{availability.reason}</p>
+            ) : (
+              <button
+                type="button"
+                disabled={pushBusy}
+                onClick={async () => {
+                  setPushBusy(true)
+                  setPushHint('')
+                  setError('')
+                  if (pushEnabled) {
+                    await disablePushNotifications(user?.id)
+                    setPushEnabled(false)
+                    setPushHint('Notificações do dispositivo desativadas.')
+                  } else {
+                    const { error: pushError } = await enablePushNotifications(user?.id)
+                    if (pushError) {
+                      setError(pushError.message || 'Não foi possível ativar as notificações.')
+                    } else {
+                      setPushEnabled(true)
+                      setPushHint('Notificações do dispositivo ativadas.')
+                    }
+                  }
+                  setPushBusy(false)
+                }}
+                className="mt-3 w-full rounded-full bg-[#2a231f] px-4 py-3 text-sm font-medium text-white disabled:opacity-50"
+              >
+                {pushBusy
+                  ? 'Atualizando…'
+                  : pushEnabled
+                    ? 'Desativar notificações no dispositivo'
+                    : 'Ativar notificações no dispositivo'}
+              </button>
+            )}
+            {pushHint ? <p className="mt-2 text-sm text-[#5f7a4a]">{pushHint}</p> : null}
+          </section>
+
           <section className="rounded-[30px] border border-[#f0e6d8] bg-white/85 p-5 shadow-[0_14px_36px_rgba(166,139,107,0.08)]">
             <h2 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#90795e]">
               tipo de pulso

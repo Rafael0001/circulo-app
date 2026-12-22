@@ -1,6 +1,6 @@
 import { Eye, EyeOff } from 'lucide-react'
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import NavBar from '../components/NavBar'
 import CirculoViz from '../components/CirculoViz'
 import PulsoCard from '../components/PulsoCard'
@@ -12,8 +12,40 @@ export default function Home() {
   const { friends, circles, moveFriend, reorderFriendsInCircle, muteFriend, unmuteFriend, removeFromCircle, blockPerson, renameCircle, removeCircle } = useFriends()
   const { pulsos, hiddenPulsos, criarPulso } = usePulsos()
   const [showHidden, setShowHidden] = useState(false)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const targetPulsoId = searchParams.get('pulso')
 
   const feed = showHidden ? hiddenPulsos : pulsos
+
+  useEffect(() => {
+    if (!targetPulsoId) return undefined
+
+    const inHidden = hiddenPulsos.some((pulso) => pulso.id === targetPulsoId)
+    const inFeed = pulsos.some((pulso) => pulso.id === targetPulsoId)
+
+    if (inHidden && !showHidden) {
+      setShowHidden(true)
+      return undefined
+    }
+
+    if (!inFeed && !inHidden) return undefined
+
+    const timer = window.setTimeout(() => {
+      const node = document.getElementById(`pulso-${targetPulsoId}`)
+      if (node) {
+        node.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        node.classList.add('ring-2', 'ring-[#f15a22]/50')
+        window.setTimeout(() => {
+          node.classList.remove('ring-2', 'ring-[#f15a22]/50')
+        }, 2200)
+      }
+      const next = new URLSearchParams(searchParams)
+      next.delete('pulso')
+      setSearchParams(next, { replace: true })
+    }, 120)
+
+    return () => window.clearTimeout(timer)
+  }, [targetPulsoId, pulsos, hiddenPulsos, showHidden, searchParams, setSearchParams])
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col px-4 pb-28 pt-6">
