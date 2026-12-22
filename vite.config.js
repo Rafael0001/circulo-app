@@ -20,6 +20,8 @@ export default defineConfig({
         'pwa-512.png',
         'pwa-maskable-192.png',
         'pwa-maskable-512.png',
+        'notification-icon.png',
+        'notification-badge.png',
         'sw-push.js',
         'onboarding/1.png',
         'onboarding/2.png',

@@ -23,8 +23,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title || 'Círculo', {
       body: payload.body || 'Você recebeu um novo Pulso',
-      icon: '/pwa-192.png',
-      badge: '/favicon.png',
+      icon: '/notification-icon.png',
+      badge: '/notification-badge.png',
       tag: payload.tag || 'circulo-pulso',
       renotify: false,
       data: {
