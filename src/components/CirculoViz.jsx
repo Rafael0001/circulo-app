@@ -159,7 +159,7 @@ export default function CirculoViz({ friends, pulsos, onMoveFriend, onCreatePuls
   }
 
   return (
-    <div className="w-full max-w-md rounded-[30px] border border-[#f0e5d9] bg-[#fffdfb]/80 p-3 shadow-[0_14px_36px_rgba(166,139,107,0.08)] backdrop-blur-sm">
+    <div className="w-full max-w-md">
       <div className="mb-2 text-center">
         <p className="text-[10px] font-semibold uppercase tracking-[0.38em] text-[#9a8e80]">círculo</p>
       </div>
@@ -377,7 +377,7 @@ export default function CirculoViz({ friends, pulsos, onMoveFriend, onCreatePuls
 
         {showModal && (
           <div
-            className="absolute inset-0 z-10 flex items-center justify-center rounded-[30px] bg-[#1a1715]/55 px-4 py-10"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a1715]/55 px-4 py-10"
             onClick={closeModal}
           >
             <div
