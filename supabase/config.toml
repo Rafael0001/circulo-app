@@ -1,0 +1,8 @@
+# Minimal config for Edge Functions. Project ref is applied at link/deploy time.
+project_id = "quivoutzvxqkqiliznqf"
+
+[functions.notify-pulso]
+verify_jwt = true
+
+[functions.notify-connection-request]
+verify_jwt = true
