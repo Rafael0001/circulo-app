@@ -7,7 +7,10 @@ export default function QrScanner({ onDecode, onCancel }) {
   const scannerRef = useRef(null)
   const handledRef = useRef(false)
   const onDecodeRef = useRef(onDecode)
-  onDecodeRef.current = onDecode
+
+  useEffect(() => {
+    onDecodeRef.current = onDecode
+  }, [onDecode])
 
   useEffect(() => {
     const scanner = new Html5Qrcode('circulo-qr-reader')

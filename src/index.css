@@ -43,6 +43,16 @@ body {
   padding-right: max(0px, env(safe-area-inset-right));
 }
 
+.qr-invite-page {
+  background-color: #fffaf5;
+  color: #3e312a;
+}
+
+.qr-invite-wordmark {
+  font-family: 'Caveat', 'Segoe Script', cursive;
+  font-weight: 700;
+}
+
 @media (display-mode: standalone) {
   body {
     overscroll-behavior-y: none;

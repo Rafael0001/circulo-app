@@ -170,3 +170,13 @@ export async function notifyPulsoPublished(pulsoId) {
 
   return { data, error }
 }
+
+export async function notifyConnectionRequest(requestId) {
+  if (!requestId || !isSupabaseConfigured || !supabase) return { error: null }
+
+  const { data, error } = await supabase.functions.invoke('notify-connection-request', {
+    body: { requestId },
+  })
+
+  return { data, error }
+}

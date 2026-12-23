@@ -4,17 +4,15 @@ import Avatar from '../components/Avatar'
 import NavBar from '../components/NavBar'
 import { useAuth } from '../hooks/useAuth'
 import { useFriends } from '../hooks/useFriends'
-import { initialsFromName } from '../lib/imageFile'
 import { rememberAuthNext } from '../lib/authRedirect'
-import { acceptInvite, lookupInvite } from '../lib/invites'
-
-const AVATAR_COLORS = ['#f6c65f', '#8ed8c8', '#b7b3ee', '#f6a89a', '#d9c7f5', '#9ac4ef']
+import { lookupInvite, requestInvite } from '../lib/invites'
+import { notifyConnectionRequest } from '../lib/webPush'
 
 export default function Convite() {
   const { token } = useParams()
   const navigate = useNavigate()
   const { user, loading } = useAuth()
-  const { addFriend, friends, circles, refreshFriends } = useFriends()
+  const { friends } = useFriends()
   const [invite, setInvite] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -41,32 +39,29 @@ export default function Convite() {
   const handleAccept = async () => {
     setBusy(true)
     setError('')
-    const result = await acceptInvite(token, {
+    const result = await requestInvite(token, {
       id: user.id,
       name: user.user_metadata?.name || user.email?.split('@')[0],
       avatar_url: user.user_metadata?.avatar_url,
     })
     setBusy(false)
 
-    if (result.error && result.status !== 'already') {
-      setError(result.error.message || 'Não foi possível adicionar.')
+    if (result.error && result.status !== 'already' && result.status !== 'pending') {
+      setError(result.error.message || 'Não foi possível enviar o pedido.')
       return
     }
 
-    const alreadyInCircle = friends.some((friend) => friend.id === result.id || friend.id === invite.creator_id)
-    const nextFriend = alreadyInCircle
-      ? friends.find((friend) => friend.id === result.id)
-      : addFriend({
-          id: result.id,
-          name: result.name,
-          initials: initialsFromName(result.name),
-          avatarColor: AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)],
-          avatarUrl: result.avatar_url,
-          circle: circles[circles.length - 1]?.id,
-        })
+    if (result.status === 'pending' && result.request_id && !result.incoming) {
+      notifyConnectionRequest(result.request_id).catch(() => {})
+    }
 
-    setAdded({ ...nextFriend, already: result.status === 'already' || alreadyInCircle })
-    await refreshFriends()
+    setAdded({
+      name: result.name || invite.name,
+      avatarUrl: result.avatar_url || invite.avatar_url,
+      already: result.status === 'already',
+      pending: result.status === 'pending',
+      incoming: Boolean(result.incoming),
+    })
   }
 
   if (!invite || loading) {
@@ -99,11 +94,22 @@ export default function Convite() {
       <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 pb-24 pt-6">
         <div className="rounded-[30px] border border-[#f0e6d8] bg-white p-6 text-center">
           <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[#7e9a79]">
-            {added.already ? 'já no círculo' : 'novo vínculo'}
+            {added.already ? 'já no círculo' : added.pending ? 'pedido enviado' : 'novo vínculo'}
           </p>
           <h1 className="mt-3 text-2xl font-semibold text-[#2a231f]">
-            {added.already ? 'Vocês já estão conectados' : 'Adicionado ao seu Círculo'}
+            {added.already
+              ? 'Vocês já estão conectados'
+              : added.incoming
+                ? 'Essa pessoa já pediu para entrar no seu Círculo'
+                : added.pending
+                  ? 'Pedido enviado'
+                  : 'Adicionado ao seu Círculo'}
           </h1>
+          {added.pending && !added.incoming ? (
+            <p className="mt-2 text-sm text-[#7d6d62]">
+              {added.name} vai receber um aviso e precisa aceitar para vocês ficarem conectados.
+            </p>
+          ) : null}
           <div className="mt-5 flex justify-center">
             <Avatar name={added.name} src={added.avatarUrl} size={72} />
           </div>
@@ -147,7 +153,7 @@ export default function Convite() {
             onClick={handleLogin}
             className="mt-6 w-full rounded-full bg-[#8f6545] px-4 py-3 text-sm font-medium text-white"
           >
-            Entrar para adicionar
+            Entrar para pedir conexão
           </button>
         ) : invite.is_self || invite.already_friends || friends.some((friend) => friend.id === invite.creator_id) ? (
           <button
@@ -165,7 +171,7 @@ export default function Convite() {
               disabled={busy}
               className="w-full rounded-full bg-[#8f6545] px-4 py-3 text-sm font-medium text-white disabled:opacity-60"
             >
-              {busy ? 'Adicionando…' : 'Adicionar ao meu Círculo'}
+              {busy ? 'Enviando…' : 'Pedir para entrar no Círculo'}
             </button>
             <button
               type="button"

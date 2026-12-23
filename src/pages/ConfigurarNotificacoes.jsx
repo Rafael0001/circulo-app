@@ -95,7 +95,7 @@ export default function ConfigurarNotificacoes() {
               notificações no dispositivo
             </h2>
             <p className="mt-2 text-sm text-[#8d7c6b]">
-              Ative para receber alertas de novos Pulsos mesmo com o Círculo fechado. A permissão só é pedida quando você tocar no botão.
+              Ative para receber alertas de novos Pulsos e de pedidos para entrar no seu Círculo, mesmo com o app fechado. A permissão só é pedida quando você tocar no botão.
             </p>
             {!availability.supported ? (
               <p className="mt-3 text-sm text-[#8d7c6b]">{availability.reason}</p>

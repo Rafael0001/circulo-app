@@ -1,7 +1,7 @@
 self.addEventListener('push', (event) => {
   let payload = {
     title: 'Círculo',
-    body: 'Você recebeu um novo Pulso',
+    body: 'Você recebeu um novo aviso',
     url: '/',
     tag: 'circulo-pulso',
   }
@@ -22,7 +22,7 @@ self.addEventListener('push', (event) => {
 
   event.waitUntil(
     self.registration.showNotification(payload.title || 'Círculo', {
-      body: payload.body || 'Você recebeu um novo Pulso',
+      body: payload.body || 'Você recebeu um novo aviso',
       icon: '/notification-icon.png',
       badge: '/notification-badge.png',
       tag: payload.tag || 'circulo-pulso',
@@ -37,7 +37,13 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const targetUrl = event.notification?.data?.url || '/'
+  const rawUrl = event.notification?.data?.url || '/'
+  const targetUrl =
+    typeof rawUrl === 'string' &&
+    (/^\/(?:\?pulso=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/i.test(rawUrl) ||
+      /^\/adicionar-amigo(?:\?pedido=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/i.test(rawUrl))
+      ? rawUrl
+      : '/'
 
   event.waitUntil(
     (async () => {

@@ -106,7 +106,7 @@ export default defineConfig({
           },
           {
             // Public Storage objects only — never authenticated API payloads.
-            urlPattern: /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\//i,
+            urlPattern: /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\/avatars\//i,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'circulo-public-storage',

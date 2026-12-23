@@ -20,6 +20,7 @@ import OfflineBanner from './components/OfflineBanner'
 import PwaInstallBanner from './components/PwaInstallBanner'
 import PushSubscriptionSync from './components/PushSubscriptionSync'
 import { NotificationPrefsProvider } from './hooks/useNotificationPreferences'
+import { ConnectionRequestsProvider } from './hooks/useConnectionRequests'
 
 function LoadingScreen() {
   return (
@@ -172,12 +173,14 @@ export default function App() {
       <FriendsProvider>
         <NotificationPrefsProvider>
           <PulsosProvider>
-            <BrowserRouter>
-              <OfflineBanner />
-              <PushSubscriptionSync />
-              <AppRoutes />
-              <PwaInstallBanner />
-            </BrowserRouter>
+            <ConnectionRequestsProvider>
+              <BrowserRouter>
+                <OfflineBanner />
+                <PushSubscriptionSync />
+                <AppRoutes />
+                <PwaInstallBanner />
+              </BrowserRouter>
+            </ConnectionRequestsProvider>
           </PulsosProvider>
         </NotificationPrefsProvider>
       </FriendsProvider>

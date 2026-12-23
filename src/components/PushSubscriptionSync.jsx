@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { safeNotificationPath } from '../lib/notificationUrl'
 import { syncPushSubscription } from '../lib/webPush'
 
 export default function PushSubscriptionSync() {
@@ -18,8 +19,7 @@ export default function PushSubscriptionSync() {
 
     const onMessage = (event) => {
       if (event?.data?.type !== 'circulo-notification-click') return
-      const url = event.data.url || '/'
-      navigate(url)
+      navigate(safeNotificationPath(event.data.url))
     }
 
     navigator.serviceWorker.addEventListener('message', onMessage)

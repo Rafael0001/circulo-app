@@ -3,3 +3,6 @@ project_id = "quivoutzvxqkqiliznqf"
 
 [functions.notify-pulso]
 verify_jwt = true
+
+[functions.notify-connection-request]
+verify_jwt = true

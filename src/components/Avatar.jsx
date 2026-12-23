@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { initialsFromName } from '../lib/imageFile'
 
 export default function Avatar({
@@ -10,13 +10,9 @@ export default function Avatar({
   className = '',
   alt,
 }) {
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    setFailed(false)
-  }, [src])
+  const [failedSrc, setFailedSrc] = useState(null)
   const label = initials || initialsFromName(name)
-  const showImage = Boolean(src) && !failed
+  const showImage = Boolean(src) && failedSrc !== src
 
   return (
     <div
@@ -29,7 +25,7 @@ export default function Avatar({
           src={src}
           alt={alt || name || 'Foto de perfil'}
           className="h-full w-full object-cover"
-          onError={() => setFailed(true)}
+          onError={() => setFailedSrc(src)}
         />
       ) : (
         <span

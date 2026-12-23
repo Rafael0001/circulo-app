@@ -64,7 +64,7 @@ function persistDemoUser(user) {
 }
 
 function isAdminEmail(email) {
-  return email.trim().toLowerCase() === DEMO_ADMIN.email
+  return typeof email === 'string' && email.trim().toLowerCase() === DEMO_ADMIN.email
 }
 
 function readDemoAccounts() {
@@ -198,9 +198,9 @@ export function AuthProvider({ children }) {
     const { data, error } = await supabase.auth.signUp({
       email: trimmedEmail,
       password,
-      options: { data: { name: trimmedName, role: isAdminEmail(trimmedEmail) ? 'admin' : 'user' } },
+      options: { data: { name: trimmedName } },
     })
-    if (!error) setUser(data.user)
+    if (!error) setUser(data.session?.user ?? null)
     return { data, error }
   }, [])
 
@@ -260,7 +260,7 @@ export function AuthProvider({ children }) {
       signInWithGoogle,
       signOut,
       isDemo: !isSupabaseConfigured,
-      isAdmin: user?.user_metadata?.role === 'admin',
+      isAdmin: isAdminEmail(user?.email),
     }),
     [user, loading, signIn, signUp, signInWithGoogle, signOut],
   )
