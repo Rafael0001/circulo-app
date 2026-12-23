@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { useNavigate } from 'react-router-dom'
-import { QrCode, ScanLine } from 'lucide-react'
+import { ChevronLeft, QrCode, ScanLine, Settings } from 'lucide-react'
+import InviteBackdrop from '../components/InviteBackdrop'
 import NavBar from '../components/NavBar'
 import QrScanner from '../components/QrScanner'
 import { useAuth } from '../hooks/useAuth'
@@ -21,7 +22,7 @@ export default function AdicionarAmigo() {
   const [qrImage, setQrImage] = useState('')
   const [countdown, setCountdown] = useState({ remaining: 0, label: '20:00' })
   const [error, setError] = useState('')
-  const [copied, setCopied] = useState('')
+  const [shareStatus, setShareStatus] = useState('')
   const [scanError, setScanError] = useState('')
   const [scanning, setScanning] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -73,16 +74,6 @@ export default function AdicionarAmigo() {
     return () => window.clearInterval(timer)
   }, [expiresAt, generateInvite])
 
-  const handleCopy = async (value, kind) => {
-    try {
-      await navigator.clipboard.writeText(value)
-      setCopied(kind)
-      window.setTimeout(() => setCopied(''), 1600)
-    } catch {
-      setError('Não foi possível copiar.')
-    }
-  }
-
   const handleShare = async () => {
     if (!link) return
     if (typeof navigator.share === 'function') {
@@ -95,18 +86,15 @@ export default function AdicionarAmigo() {
         return
       } catch (error) {
         if (error?.name === 'AbortError') return
-        // share unavailable in this context — fall through to copy
       }
     }
-    handleCopy(link, 'link')
-  }
-
-  const handleSaveQr = () => {
-    if (!qrImage) return
-    const anchor = document.createElement('a')
-    anchor.href = qrImage
-    anchor.download = 'circulo-convite.png'
-    anchor.click()
+    try {
+      await navigator.clipboard.writeText(link)
+      setShareStatus('Link copiado')
+      window.setTimeout(() => setShareStatus(''), 1600)
+    } catch {
+      setError('Não foi possível compartilhar.')
+    }
   }
 
   const handleDecoded = (raw) => {
@@ -121,13 +109,33 @@ export default function AdicionarAmigo() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col px-4 pb-28 pt-6">
-      <header className="mb-5">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[#90795e]">conectar</p>
-        <h1 className="mt-2 text-3xl font-semibold text-[#2e2926]">Adicionar ao meu Círculo</h1>
+    <div className="qr-invite-page relative mx-auto flex min-h-screen max-w-md flex-col px-5 pb-28 pt-3">
+      <InviteBackdrop />
+      <header className="relative z-10 mb-5">
+        <div className="mb-5 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="flex h-10 w-10 items-center justify-center rounded-full text-[#3e312a]"
+            aria-label="Voltar ao círculo"
+          >
+            <ChevronLeft size={26} strokeWidth={1.75} />
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/perfil')}
+            className="flex h-10 w-10 items-center justify-center rounded-full text-[#3e312a]"
+            aria-label="Abrir perfil"
+          >
+            <Settings size={22} strokeWidth={1.75} />
+          </button>
+        </div>
+        <h1 className="text-[1.85rem] font-semibold leading-tight tracking-[-0.03em] text-[#3e312a]">
+          Adicionar novo amigo
+        </h1>
       </header>
 
-      <div className="mb-4 grid grid-cols-2 gap-3">
+      <div className="relative z-10 mb-4 grid grid-cols-2 gap-3">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -137,10 +145,10 @@ export default function AdicionarAmigo() {
               setScanError('')
               setScanning(id === 'scan')
             }}
-            className={`flex w-full items-center justify-center gap-2 rounded-2xl border px-4 py-3.5 text-center text-xs font-semibold uppercase tracking-[0.1em] ${
+            className={`flex w-full items-center justify-center gap-2 rounded-full border px-4 py-3 text-center text-[12px] font-semibold uppercase tracking-[0.12em] ${
               tab === id
-                ? 'border-[#d9b57a] bg-[#f3e7d1] text-[#6a4a2e]'
-                : 'border-[#eadfce] bg-white text-[#7d6d62]'
+                ? 'border-[#e39a62] bg-[#ffeadb] text-[#c46a32]'
+                : 'border-[#e6e0d9] bg-white text-[#70635e]'
             }`}
           >
             <Icon size={18} />
@@ -149,7 +157,7 @@ export default function AdicionarAmigo() {
         ))}
       </div>
 
-      <div className="rounded-[30px] border border-[#f0e6d8] bg-white/85 p-5 shadow-[0_14px_36px_rgba(166,139,107,0.08)]">
+      <div className="relative z-10 rounded-[32px] bg-white px-5 py-5 shadow-[0_18px_44px_rgba(176,132,96,0.14)]">
         {tab === 'scan' ? (
           scanning ? (
             <QrScanner onDecode={handleDecoded} onCancel={() => setScanning(false)} />
@@ -163,7 +171,7 @@ export default function AdicionarAmigo() {
                   setScanError('')
                   setScanning(true)
                 }}
-                className="w-full rounded-full bg-[#8f6545] px-4 py-3 text-sm font-medium text-white"
+                className="w-full rounded-full bg-[#ff6c03] px-4 py-3 text-sm font-medium text-white"
               >
                 {scanError ? 'Tentar novamente' : 'Abrir câmera'}
               </button>
@@ -173,36 +181,24 @@ export default function AdicionarAmigo() {
 
         {tab === 'qr' ? (
           <div className="text-center">
-            <div className="mb-3 flex items-center justify-between">
-              <p className="text-sm font-medium text-[#564e49]">Seu convite</p>
-              <span className="text-[11px] uppercase tracking-[0.18em] text-[#a37d5a]">{countdown.label}</span>
+            <div className="mb-4 flex items-center justify-between">
+              <p className="text-[15px] font-medium text-[#3e312a]">Seu convite</p>
+              <span className="text-[13px] tabular-nums text-[#b0a59c]">{countdown.label}</span>
             </div>
-            <div className="mx-auto flex h-52 w-52 items-center justify-center rounded-[28px] border border-[#f0e2d6] bg-white">
-              {qrImage ? <img src={qrImage} alt="QR Code de convite" className="h-44 w-44" /> : <p className="text-sm text-[#9a8e80]">{creating ? 'Gerando…' : '…'}</p>}
+            <div className="mx-auto flex h-[13.5rem] w-[13.5rem] items-center justify-center rounded-[28px] border border-[#f0e6dc] bg-white">
+              {qrImage ? (
+                <img src={qrImage} alt="QR Code de convite" className="h-[11.5rem] w-[11.5rem]" />
+              ) : (
+                <p className="text-sm text-[#9a8e80]">{creating ? 'Gerando…' : '…'}</p>
+              )}
             </div>
-            <p className="mt-3 text-xs text-[#8d7c6b]">Válido por 20 minutos</p>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={handleShare}
-                className="rounded-full bg-[#8f6545] px-3 py-2.5 text-sm font-medium text-white"
-              >
-                Compartilhar
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveQr}
-                className="rounded-full border border-[#eadfce] bg-white px-3 py-2.5 text-sm text-[#6b543f]"
-              >
-                Salvar imagem
-              </button>
-            </div>
+            <p className="mt-3 text-xs text-[#9a918a]">Válido por 20 minutos</p>
             <button
               type="button"
-              onClick={() => handleCopy(link, 'qr')}
-              className="mt-2 w-full rounded-full border border-[#eadfce] bg-[#fffaf4] px-3 py-2.5 text-sm text-[#6b543f]"
+              onClick={handleShare}
+              className="mt-5 w-full rounded-full bg-[#ff6c03] px-3 py-3 text-sm font-semibold text-white"
             >
-              {copied === 'qr' ? 'Link copiado' : 'Copiar link'}
+              {shareStatus || 'Compartilhar'}
             </button>
           </div>
         ) : null}
@@ -210,7 +206,7 @@ export default function AdicionarAmigo() {
         {error ? <p className="mt-4 text-sm text-[#a63f35]">{error}</p> : null}
       </div>
 
-      <NavBar />
+      <NavBar tone="invite" />
     </div>
   )
 }
