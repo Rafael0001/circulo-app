@@ -104,19 +104,24 @@ export default function PulsoPhotoPicker({
   return (
     <div className={isCamera ? 'mt-2' : 'mt-3'}>
       {photos.length > 0 && (
-        <div className={`mb-2 grid gap-2 ${isCamera ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        <div className="mb-2 flex flex-wrap gap-2">
           {photos.map((photo, index) => (
-            <div key={photo.id || photo.url} className="relative overflow-hidden rounded-2xl">
+            <div
+              key={photo.id || photo.url}
+              className={`relative shrink-0 overflow-hidden rounded-2xl ${
+                isCamera ? 'h-[52px] w-[52px]' : 'h-14 w-14'
+              }`}
+            >
               <img
                 src={photo.url}
                 alt=""
-                className={`w-full object-cover ${isCamera ? 'h-14' : 'h-28'}`}
+                className="h-full w-full object-cover"
               />
               <button
                 type="button"
                 disabled={disabled}
                 onClick={() => removeAt(index)}
-                className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/55 text-white"
+                className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/55 text-white"
                 aria-label="Remover foto"
               >
                 <X className="h-3 w-3" />
@@ -160,7 +165,7 @@ export default function PulsoPhotoPicker({
                 disabled={disabled}
                 onClick={() => setMenuOpen((open) => !open)}
                 className="flex w-full items-center gap-2.5 rounded-2xl border border-dashed border-[#d6c7b6] bg-[#fffcf8] px-2.5 py-2 text-left transition hover:border-[#e0b08a] hover:bg-[#fff8f1] disabled:opacity-50"
-                aria-label="Adicionar foto ou vídeo"
+                aria-label="Adicionar foto"
                 aria-expanded={menuOpen}
                 aria-controls={menuId}
               >
@@ -172,7 +177,7 @@ export default function PulsoPhotoPicker({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[12px] font-semibold text-[#2f2c2a]">
-                    Adicionar foto ou vídeo
+                    Adicionar foto
                   </span>
                   <span className="mt-0.5 block text-[10px] text-[#9a8e80]">Toque para selecionar</span>
                 </span>

@@ -693,7 +693,7 @@ export default function CirculoViz({
                 </clipPath>
               </defs>
               <image
-                href="/logo-colorida.png"
+                href="/pulso-button.png"
                 x="205"
                 y="205"
                 width="190"
@@ -703,18 +703,14 @@ export default function CirculoViz({
                 opacity={centerHovered ? 0.92 : 1}
               />
               <g
-                transform="translate(300, 310) scale(1.15) translate(-12, -12)"
                 pointerEvents="none"
-                fill="none"
                 stroke="#fff"
-                strokeWidth="2"
+                strokeWidth="3.2"
                 strokeLinecap="round"
-                strokeLinejoin="round"
                 opacity={centerHovered ? 0.95 : 1}
               >
-                <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
-                <path d="M8 12h8" />
-                <path d="M12 8v8" />
+                <path d="M288 300h24" />
+                <path d="M300 288v24" />
               </g>
               <circle cx="300" cy="300" r="38" fill="transparent" />
             </g>

@@ -16,6 +16,7 @@ export default defineConfig({
         'favicon.png',
         'apple-touch-icon.png',
         'logo-colorida.png',
+        'pulso-button.png',
         'pwa-192.png',
         'pwa-512.png',
         'pwa-maskable-192.png',
