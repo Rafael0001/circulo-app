@@ -10,7 +10,11 @@ import PulsoCard from '../components/PulsoCard'
 import { useAuth } from '../hooks/useAuth'
 import { useFriends } from '../hooks/useFriends'
 import { usePulsos } from '../hooks/usePulsos'
-import { fetchExpandedCircleOverview, pulsosFromExpandedNetwork } from '../lib/expandedCircle'
+import {
+  fetchExpandedCircleOverview,
+  networkAuthorHint,
+  pulsosFromExpandedNetwork,
+} from '../lib/expandedCircle'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 
 function formatPeopleCount(value) {
@@ -46,6 +50,7 @@ export default function CirculoExpandido() {
     expandedCircle: 0,
     circleIds: [],
     authorIds: [],
+    via: {},
   })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -138,7 +143,9 @@ export default function CirculoExpandido() {
     }
   }, [networkAuthorKey])
   const feed = networkPulsos.filter((pulso) => {
-    const text = `${pulso.author || ''} ${pulso.content || ''}`.toLowerCase()
+    const authorId = pulso.user_id || pulso.author_id
+    const hint = networkAuthorHint(authorId, overview, userId)
+    const text = `${pulso.author || ''} ${hint} ${pulso.content || ''}`.toLowerCase()
     return !query.trim() || text.includes(query.trim().toLowerCase())
   })
 
@@ -276,6 +283,7 @@ export default function CirculoExpandido() {
                   pulso={pulso}
                   showAuthorAvatar
                   authorAvatarUrl={avatarById.get(pulso.user_id || pulso.author_id) || null}
+                  authorHint={networkAuthorHint(pulso.user_id || pulso.author_id, overview, userId)}
                 />
               ))
             )}

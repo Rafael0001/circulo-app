@@ -7,6 +7,7 @@ const EMPTY_OVERVIEW = {
   expandedCircle: 0,
   circleIds: [],
   authorIds: [],
+  via: {},
 }
 
 function uniqueIds(ids) {
@@ -17,6 +18,27 @@ function localNeighbors(userId) {
   return readFriends(userId)
     .map((friend) => friend.id)
     .filter((friendId) => friendId && friendId !== userId && !isBlockedPair(userId, friendId))
+}
+
+function localName(userId, personId) {
+  const match = readFriends(userId).find((friend) => friend.id === personId)
+  return match?.name || 'Amigo'
+}
+
+function localNetworkName(userId, personId, firstIds) {
+  const direct = readFriends(userId).find((friend) => friend.id === personId)
+  if (direct?.name) return direct.name
+
+  for (const friendId of firstIds) {
+    const match = readFriends(friendId).find((friend) => friend.id === personId)
+    if (match?.name) return match.name
+  }
+
+  return 'Amigo'
+}
+
+function pickViaName(candidates) {
+  return [...candidates].sort((left, right) => left.localeCompare(right, 'pt-BR'))[0] || 'Amigo'
 }
 
 export function computeLocalExpandedCircle(userId) {
@@ -51,11 +73,34 @@ export function computeLocalExpandedCircle(userId) {
 
   const circleIds = uniqueIds([...secondIds])
   const authorIds = uniqueIds([...secondIds, ...thirdIds])
+  const via = {}
+
+  for (const personId of circleIds) {
+    const names = []
+    for (const friendId of firstIds) {
+      if (localNeighbors(friendId).includes(personId)) {
+        names.push(localName(userId, friendId))
+      }
+    }
+    via[personId] = { degree: 2, name: pickViaName(names) }
+  }
+
+  for (const personId of uniqueIds([...thirdIds])) {
+    const names = []
+    for (const connectorId of secondIds) {
+      if (localNeighbors(connectorId).includes(personId)) {
+        names.push(localNetworkName(userId, connectorId, firstIds))
+      }
+    }
+    via[personId] = { degree: 3, name: pickViaName(names) }
+  }
+
   return {
     friendsOfFriends: circleIds.length,
     expandedCircle: authorIds.length,
     circleIds,
     authorIds,
+    via,
   }
 }
 
@@ -67,12 +112,26 @@ function normalizeOverview(payload) {
   )
   const friendsOfFriends = Number(payload?.friends_of_friends)
   const expandedCircle = Number(payload?.expanded_circle)
+  const via = {}
+
+  if (payload?.via && typeof payload.via === 'object' && !Array.isArray(payload.via)) {
+    for (const [personId, entry] of Object.entries(payload.via)) {
+      const name = typeof entry?.name === 'string' ? entry.name.trim() : ''
+      const degree = Number(entry?.degree)
+      if (!personId || !name) continue
+      via[personId] = {
+        degree: degree === 3 ? 3 : 2,
+        name,
+      }
+    }
+  }
 
   return {
     friendsOfFriends: Number.isFinite(friendsOfFriends) ? friendsOfFriends : circleIds.length,
     expandedCircle: Number.isFinite(expandedCircle) ? expandedCircle : authorIds.length,
     circleIds: hasCircleIds ? circleIds : authorIds,
     authorIds,
+    via,
   }
 }
 
@@ -94,6 +153,16 @@ export function isNetworkPulso(pulso) {
 
 export function isCirclePulso(pulso) {
   return !isNetworkPulso(pulso)
+}
+
+export function networkAuthorHint(authorId, overview, viewerId) {
+  if (!authorId) return ''
+  if (viewerId && authorId === viewerId) return 'Seu pulso nesta rede'
+
+  const entry = overview?.via?.[authorId]
+  if (!entry?.name) return ''
+  if (entry.degree === 3) return `Amigo de ${entry.name} · círculo expandido`
+  return `Amigo de ${entry.name}`
 }
 
 export function pulsosFromExpandedNetwork(

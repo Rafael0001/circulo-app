@@ -24,7 +24,13 @@ const priorityFlags = {
   },
 }
 
-export default function PulsoCard({ pulso, hidden = false, showAuthorAvatar = false, authorAvatarUrl = null }) {
+export default function PulsoCard({
+  pulso,
+  hidden = false,
+  showAuthorAvatar = false,
+  authorAvatarUrl = null,
+  authorHint = '',
+}) {
   const { user } = useAuth()
   const { editarPulso, excluirPulso, ocultarPulso, mostrarPulso } = usePulsos()
   const isAuthor = Boolean(user?.id && pulso.user_id === user.id)
@@ -126,6 +132,9 @@ export default function PulsoCard({ pulso, hidden = false, showAuthorAvatar = fa
             {showAuthorAvatar ? (
               <>
                 <p className="truncate text-sm font-semibold text-[#2f2c2a]">{pulso.author}</p>
+                {authorHint ? (
+                  <p className="truncate text-[12px] leading-4 text-[#8d7c6b]">{authorHint}</p>
+                ) : null}
                 <time
                   className="text-[12px] text-[#9a8e80]"
                   dateTime={pulso.created_at || undefined}
