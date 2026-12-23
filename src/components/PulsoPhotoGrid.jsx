@@ -1,3 +1,5 @@
+import { isPulsoVideo } from '../lib/pulsoPhotos'
+
 export default function PulsoPhotoGrid({ photos = [], compact = false }) {
   const list = photos.filter((photo) => photo?.url)
   if (!list.length) return null
@@ -14,14 +16,26 @@ export default function PulsoPhotoGrid({ photos = [], compact = false }) {
     >
       {list.map((photo, index) => {
         const tall = count === 1 || (count === 3 && index === 0)
+        const sizeClass = compact ? (tall ? 'h-28' : 'h-20') : tall ? 'max-h-72 min-h-40' : 'h-36 sm:h-40'
+
+        if (isPulsoVideo(photo)) {
+          return (
+            <video
+              key={photo.id || photo.url}
+              src={photo.url}
+              controls
+              playsInline
+              className={`w-full bg-black object-cover ${radius} ${sizeClass}`}
+            />
+          )
+        }
+
         return (
           <img
             key={photo.id || photo.url}
             src={photo.url}
             alt=""
-            className={`w-full object-cover ${radius} ${
-              compact ? (tall ? 'h-28' : 'h-20') : tall ? 'max-h-72 min-h-40' : 'h-36 sm:h-40'
-            }`}
+            className={`w-full object-cover ${radius} ${sizeClass}`}
           />
         )
       })}

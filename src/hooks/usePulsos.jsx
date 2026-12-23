@@ -12,9 +12,11 @@ import {
   pulsoReachesPlacement,
 } from '../lib/pulsoVisibility'
 import { alertStillMatches, ingestPulsoAlerts } from '../lib/notifications'
+import { computeLocalExpandedCircle } from '../lib/expandedCircle'
 import { useNotificationPreferences } from './useNotificationPreferences'
 import {
   hydrateDemoPhotos,
+  hydratePulsoPhotos,
   MAX_PULSO_PHOTOS,
   normalizePhotos,
   removePulsoPhotos,
@@ -80,6 +82,7 @@ function normalizePulso(pulso, authorName, nameLookup) {
     reactions: normalizeReactions(pulso.reactions ?? pulso.pulso_reactions, names),
     duration_hours: pulso.duration_hours ?? null,
     include_inner: pulso.include_inner !== false,
+    audience: pulso.audience || 'circles',
   }
 }
 
@@ -146,6 +149,14 @@ function isPulsoVisibleTo(viewerId, pulso, placementCircle, authorCircleIds) {
   if (pulso.expires_at && new Date(pulso.expires_at).getTime() < Date.now()) return false
   if (pulso.user_id === viewerId) return true
 
+  if (pulso.audience === 'friends_of_friends' || pulso.audience === 'expanded_circle') {
+    const authorNetwork = computeLocalExpandedCircle(pulso.user_id)
+    if (pulso.audience === 'friends_of_friends') {
+      return authorNetwork.circleIds.includes(viewerId)
+    }
+    return authorNetwork.authorIds.includes(viewerId)
+  }
+
   return pulsoReachesPlacement(
     pulso.circle_visibility,
     placementCircle,
@@ -154,11 +165,27 @@ function isPulsoVisibleTo(viewerId, pulso, placementCircle, authorCircleIds) {
   )
 }
 
+function readDemoNetworkAuthorIds() {
+  const prefix = `${STORAGE_KEY}:`
+  const ids = []
+  try {
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index)
+      if (key?.startsWith(prefix)) ids.push(key.slice(prefix.length))
+    }
+  } catch {
+    return []
+  }
+  return ids
+}
+
 async function hydratePulsos(list) {
   return Promise.all(
     list.map(async (pulso) => ({
       ...pulso,
-      photos: await hydrateDemoPhotos(pulso.photos),
+      photos: isSupabaseConfigured
+        ? await hydratePulsoPhotos(pulso.photos)
+        : await hydrateDemoPhotos(pulso.photos),
     })),
   )
 }
@@ -180,7 +207,18 @@ function loadDemoPulsos(userId, friends) {
       .filter((pulso) => isPulsoVisibleTo(userId, pulso, placement?.circle, authorCircleIds))
   })
 
-  return [...mine, ...fromFriends]
+  const friendIds = new Set(friends.map((friend) => friend.id))
+  const fromNetwork = readDemoNetworkAuthorIds().flatMap((authorId) => {
+    if (!authorId || authorId === userId || friendIds.has(authorId) || isBlockedPair(userId, authorId)) {
+      return []
+    }
+
+    return readStoredPulsos(authorId)
+      .map((pulso) => normalizePulso({ ...pulso, user_id: pulso.user_id || authorId }, pulso.author))
+      .filter((pulso) => isPulsoVisibleTo(userId, pulso))
+  })
+
+  return [...mine, ...fromFriends, ...fromNetwork]
     .filter((pulso, index, list) => list.findIndex((item) => item.id === pulso.id) === index)
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .map((pulso) => {
@@ -204,7 +242,7 @@ async function loadRemotePulsos(userId) {
   const { data: rows, error } = await supabase
     .from('pulsos')
     .select(
-      'id, user_id, content, is_importante, is_urgente, circle_visibility, created_at, expires_at, duration_hours, include_inner, pulso_photos(id, url, storage_path, sort_order), pulso_comments(id, pulso_id, user_id, content, created_at, author_name), pulso_reactions(id, pulso_id, user_id, emoji, created_at)',
+      'id, user_id, content, is_importante, is_urgente, circle_visibility, created_at, expires_at, duration_hours, include_inner, audience, pulso_photos(id, url, storage_path, sort_order), pulso_comments(id, pulso_id, user_id, content, created_at, author_name), pulso_reactions(id, pulso_id, user_id, emoji, created_at)',
     )
     .or('expires_at.is.null,expires_at.gt.now()')
     .order('created_at', { ascending: false })
@@ -223,11 +261,13 @@ async function loadRemotePulsos(userId) {
   const { data: profiles } = await supabase.from('profiles').select('id, name').in('id', profileIds)
   const names = new Map((profiles || []).map((profile) => [profile.id, profile.name]))
 
-  return rows.map((row) =>
-    normalizePulso(
-      row,
-      names.get(row.user_id) || (row.user_id === userId ? 'Você' : 'Amigo'),
-      names,
+  return hydratePulsos(
+    rows.map((row) =>
+      normalizePulso(
+        row,
+        names.get(row.user_id) || (row.user_id === userId ? 'Você' : 'Amigo'),
+        names,
+      ),
     ),
   )
 }
@@ -397,15 +437,18 @@ export function PulsosProvider({ children }) {
       photos = [],
       duration_hours = null,
       include_inner = true,
+      audience = 'circles',
     }) => {
       const text = (content || '').trim()
       const files = (photos || []).filter((item) => item?.file && item?.mime).slice(0, MAX_PULSO_PHOTOS)
       const hours = parsePulsoDuration(duration_hours)
       const createdAt = new Date().toISOString()
       const expiresAt = expiresAtFromDuration(createdAt, hours)
+      const nextAudience =
+        audience === 'friends_of_friends' || audience === 'expanded_circle' ? audience : 'circles'
 
       if (!text && files.length === 0) {
-        return { data: null, error: { message: 'Escreva um texto ou adicione uma foto.' } }
+        return { data: null, error: { message: 'Escreva um texto ou adicione uma foto ou um vídeo.' } }
       }
 
       const authorName = user?.user_metadata?.name ?? 'Você'
@@ -416,6 +459,7 @@ export function PulsosProvider({ children }) {
         is_urgente: Boolean(is_urgente),
         circle_visibility,
         include_inner: include_inner !== false,
+        audience: nextAudience,
         duration_hours: hours,
         created_at: createdAt,
         expires_at: expiresAt,
@@ -432,12 +476,13 @@ export function PulsosProvider({ children }) {
               is_urgente: Boolean(is_urgente),
               circle_visibility,
               include_inner: include_inner !== false,
+              audience: nextAudience,
               duration_hours: hours,
               expires_at: expiresAt,
             },
           ])
           .select(
-            'id, user_id, content, is_importante, is_urgente, circle_visibility, created_at, expires_at, duration_hours, include_inner',
+            'id, user_id, content, is_importante, is_urgente, circle_visibility, created_at, expires_at, duration_hours, include_inner, audience',
           )
           .single()
 
@@ -549,7 +594,7 @@ export function PulsosProvider({ children }) {
           .eq('id', pulsoId)
           .eq('user_id', userId)
           .select(
-            'id, user_id, content, is_importante, is_urgente, circle_visibility, created_at, expires_at, duration_hours, include_inner',
+            'id, user_id, content, is_importante, is_urgente, circle_visibility, created_at, expires_at, duration_hours, include_inner, audience',
           )
           .single()
 

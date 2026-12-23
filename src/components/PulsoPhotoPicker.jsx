@@ -2,8 +2,10 @@ import { Camera, ChevronRight, ImagePlus, Plus, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import {
   MAX_PULSO_PHOTOS,
+  PULSO_MEDIA_ACCEPT,
   PULSO_PHOTO_ACCEPT,
-  validatePulsoPhotoFile,
+  isPulsoVideo,
+  validatePulsoMediaFile,
 } from '../lib/pulsoPhotos'
 
 export default function PulsoPhotoPicker({
@@ -12,12 +14,15 @@ export default function PulsoPhotoPicker({
   onError,
   disabled = false,
   variant = 'default',
+  allowVideo = false,
+  maxItems = MAX_PULSO_PHOTOS,
 }) {
   const galleryRef = useRef(null)
   const cameraRef = useRef(null)
   const menuRef = useRef(null)
   const menuId = useId()
-  const remaining = MAX_PULSO_PHOTOS - photos.length
+  const remaining = maxItems - photos.length
+  const accept = allowVideo ? PULSO_MEDIA_ACCEPT : PULSO_PHOTO_ACCEPT
   const [menuOpen, setMenuOpen] = useState(false)
   const isCamera = variant === 'camera'
 
@@ -61,7 +66,7 @@ export default function PulsoPhotoPicker({
       if (seen.has(key)) continue
       seen.add(key)
 
-      const { file: preparedFile, mime, error } = await validatePulsoPhotoFile(file)
+      const { file: preparedFile, mime, error } = await validatePulsoMediaFile(file, { allowVideo })
       if (error || !preparedFile || !mime) {
         lastError = error || 'Não foi possível processar a imagem.'
         continue
@@ -112,11 +117,15 @@ export default function PulsoPhotoPicker({
                 isCamera ? 'h-[52px] w-[52px]' : 'h-14 w-14'
               }`}
             >
-              <img
-                src={photo.url}
-                alt=""
-                className="h-full w-full object-cover"
-              />
+              {isPulsoVideo(photo) ? (
+                <video src={photo.url} className="h-full w-full object-cover" muted playsInline />
+              ) : (
+                <img
+                  src={photo.url}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              )}
               <button
                 type="button"
                 disabled={disabled}
@@ -136,7 +145,7 @@ export default function PulsoPhotoPicker({
           <input
             ref={galleryRef}
             type="file"
-            accept={PULSO_PHOTO_ACCEPT}
+            accept={accept}
             multiple={!isCamera}
             className="hidden"
             disabled={disabled}

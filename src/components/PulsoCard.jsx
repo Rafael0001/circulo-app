@@ -2,8 +2,10 @@ import { AlertTriangle, Clock, Eye, EyeOff, MoreHorizontal, Pencil, Trash2, Zap 
 import { useEffect, useId, useRef, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { usePulsos } from '../hooks/usePulsos'
+import { isNetworkPulso } from '../lib/expandedCircle'
 import { durationLabel, hasDefinedDuration } from '../lib/pulsoVisibility'
 import { absoluteTimeFrom, relativeTimeFrom } from '../lib/relativeTime'
+import Avatar from './Avatar'
 import PulsoComments from './PulsoComments'
 import PulsoPhotoGrid from './PulsoPhotoGrid'
 import PulsoPhotoPicker from './PulsoPhotoPicker'
@@ -22,7 +24,7 @@ const priorityFlags = {
   },
 }
 
-export default function PulsoCard({ pulso, hidden = false }) {
+export default function PulsoCard({ pulso, hidden = false, showAuthorAvatar = false, authorAvatarUrl = null }) {
   const { user } = useAuth()
   const { editarPulso, excluirPulso, ocultarPulso, mostrarPulso } = usePulsos()
   const isAuthor = Boolean(user?.id && pulso.user_id === user.id)
@@ -116,18 +118,36 @@ export default function PulsoCard({ pulso, hidden = false }) {
       className="rounded-[24px] border border-[#f0e2d3] bg-white p-4 shadow-sm"
     >
       <div className="mb-3 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="flex min-w-0 items-baseline gap-1.5 text-sm">
-            <span className="truncate font-semibold text-[#2f2c2a]">{pulso.author}</span>
-            <span className="text-[#d4c6b6]">·</span>
-            <time
-              className="shrink-0 text-[12px] text-[#9a8e80]"
-              dateTime={pulso.created_at || undefined}
-              title={absoluteTimeFrom(pulso.created_at)}
-            >
-              {relativeTimeFrom(pulso.created_at)}
-            </time>
-          </p>
+        <div className="flex min-w-0 items-center gap-2.5">
+          {showAuthorAvatar ? (
+            <Avatar name={pulso.author} src={authorAvatarUrl} size={40} />
+          ) : null}
+          <div className="min-w-0">
+            {showAuthorAvatar ? (
+              <>
+                <p className="truncate text-sm font-semibold text-[#2f2c2a]">{pulso.author}</p>
+                <time
+                  className="text-[12px] text-[#9a8e80]"
+                  dateTime={pulso.created_at || undefined}
+                  title={absoluteTimeFrom(pulso.created_at)}
+                >
+                  {relativeTimeFrom(pulso.created_at)}
+                </time>
+              </>
+            ) : (
+              <p className="flex min-w-0 items-baseline gap-1.5 text-sm">
+                <span className="truncate font-semibold text-[#2f2c2a]">{pulso.author}</span>
+                <span className="text-[#d4c6b6]">·</span>
+                <time
+                  className="shrink-0 text-[12px] text-[#9a8e80]"
+                  dateTime={pulso.created_at || undefined}
+                  title={absoluteTimeFrom(pulso.created_at)}
+                >
+                  {relativeTimeFrom(pulso.created_at)}
+                </time>
+              </p>
+            )}
+          </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           {activeFlags.map(([key, flag]) => {
@@ -238,6 +258,8 @@ export default function PulsoCard({ pulso, hidden = false }) {
             disabled={busy}
             onChange={setDraftPhotos}
             onError={(message) => setError(message)}
+            allowVideo={isNetworkPulso(pulso)}
+            maxItems={isNetworkPulso(pulso) ? 1 : undefined}
           />
           <div className="mt-3 flex gap-2">
             <button

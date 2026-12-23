@@ -5,6 +5,7 @@ import { PulsosProvider } from './hooks/usePulsos'
 import { nextFromSearch, safeInvitePath } from './lib/authRedirect'
 import { hasSeenOnboarding, onboardingContinuePath, onboardingEntryPath } from './lib/onboarding'
 import Home from './pages/Home'
+import CirculoExpandido from './pages/CirculoExpandido'
 import Login from './pages/Login'
 import Cadastro from './pages/Cadastro'
 import Onboarding from './pages/Onboarding'
@@ -101,6 +102,14 @@ function AppRoutes() {
                 element={
                   <ProtectedRoute>
                     <Home />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/circulo-expandido"
+                element={
+                  <ProtectedRoute>
+                    <CirculoExpandido />
                   </ProtectedRoute>
                 }
               />

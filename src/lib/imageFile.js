@@ -17,6 +17,9 @@ const SIGNATURES = [
 export function extensionForMime(mime) {
   if (mime === 'image/png') return 'png'
   if (mime === 'image/webp') return 'webp'
+  if (mime === 'video/webm') return 'webm'
+  if (mime === 'video/quicktime') return 'mov'
+  if (mime === 'video/mp4') return 'mp4'
   return 'jpg'
 }
 
